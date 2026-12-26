@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilan des canvases</title>
+<style>
+body{font-family:-apple-system,system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1a1a1a}
+header{background:#fa5b1e;color:#fff;padding:16px 20px}
+h1{margin:0;font-size:1.3rem}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px 20px;background:#fff;border-bottom:1px solid #ddd;position:sticky;top:0}
+nav button{border:none;background:#eee;border-radius:8px;padding:10px 14px;font-size:1rem;cursor:pointer}
+nav button.active{background:#fa5b1e;color:#fff}
+main{padding:20px}
+iframe{width:100%;height:70vh;border:1px solid #ddd;border-radius:10px;background:#fff}
+</style>
+</head>
+<body>
+<header><h1>Bilan des canvases</h1></header>
+<nav id="tabs"></nav>
+<main><iframe id="view" title="Canvas"></iframe></main>
+<script>
+const canvases=[
+ {name:"Test Canvas Drive", url:"https://drive.google.com/file/d/1qSmDL8NHOMiivlsQk_EuhUxr-dx03WL8/view"}
+];
+const tabs=document.getElementById('tabs'), view=document.getElementById('view');
+canvases.forEach((c,i)=>{
+ const b=document.createElement('button'); b.textContent=c.name;
+ b.onclick=()=>{view.src=c.url;[...tabs.children].forEach(x=>x.classList.remove('active'));b.classList.add('active');};
+ tabs.appendChild(b); if(i===0){b.classList.add('active');view.src=c.url;}
+});
+</script>
+</body>
+</html>
