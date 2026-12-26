@@ -35,9 +35,10 @@ iframe{width:100%;height:75vh;border:1px solid #ccc;border-radius:10px;backgroun
 const DATA={"salt":"a1b2c3d4e5f60718293a4b5c6d7e8f90","iter":150000,"pages":{"test-canvas-drive":{"name":"Test Canvas Drive","iv":"C+LXviYzEF1pgvGB","ct":"A3Yftc2kmBgXkNtL+Ca+rByYvVBgAQOYuMXPKwXkBrJ5i807iTed5NsWcRBpYM/D0XKOeCrm70vkJ1AR45ll2gWxqJIElKy2mntEEe3b6z04AnthFXa0Cfr52U1cQmiWQBerlqRHtFYdY9sqR5WS44r5QdZ9pHZ/X9aPyJXTCYU3s0aHQiZs4DcVSTr41QfX4HDsnJvl+J6Uu/FVqkgwAke85MpX+JfsjED0XpIQ1af4wnm9PVRmEqcQAoetirf9rfQitbvWMLGXAGc4plZ+0/hcZInUfmvBdHawgB7XDxp11qx6EjD+68Pb/3oadxgMHaCYL6aWR6HNgdinOSwX3Qg2z4ZYbAX7fae2lzS0XABvhIMf+mKIalr93hEGXlVChL0gohUiPYDB0fbvjmun/ADiyRcCTQELP4V8A9oqXof+j9oce4LeUB1kPivLCNna05aDxizwZvJxTE6DezCNAyEMngg="},"test-canvas-bilan":{"name":"Test Canvas Bilan","iv":"DLioyhhv1MVOwLF2","ct":"xpqoy6+ytl92ZYNXJ10MElePoJcq7FraUlLNNkEySksxZYQO5YVgTzIyKCnEbuueNgHI/1qbfMdZtv6pDeNtVoe8YR1AJ1qN3sdZaIS4WuIimoCScrjAHKkxRBRxASq6ZiUyRwoicb9OfvHQ+vrTSToN00lptVwtqIo7WDBU8cYyW2DECQm8o2ZWoZGnuENn84lxn2aSMpv+P1/bV0XDYry5wk/XqG+0FcyAJDKr6E2ejIUfa7Ihcz/xbdR2vq63gX128qiw+mTLkJ8pEDlwf1kWoiCBPI29h+xTYUx63vpW774vBr+jSwb2QA970A8B7i8ytT2ZkDF4j4wwwTir2YBwzn8ONNZXBic5u4bnNn52hmB2"}}};
 let DECRYPTED={};
 function b64(s){const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0));}
+function hex(s){const a=new Uint8Array(s.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(s.substr(i*2,2),16);return a;}
 async function deriveKey(pw){
  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
- return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(''),iterations:DATA.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:hex(DATA.salt),iterations:DATA.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
 }
 async function unlock(){
  const err=document.getElementById('err');err.textContent='';
@@ -46,7 +47,7 @@ async function unlock(){
  const dec={};
  try{
   for(const[slug,p] of Object.entries(DATA.pages)){
-   const buf=Buffer0(p.ct);
+   const buf=b64(p.ct);
    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(p.iv)},key,buf);
    dec[slug]=new TextDecoder().decode(plain);
   }
@@ -54,11 +55,6 @@ async function unlock(){
  DECRYPTED=dec;
  sessionStorage.setItem('bilan_pw',pw);
  open();
-}
-function Buffer0(ctB64){
- const ct=b64(ctB64);
- // ct inclut le tag GCM (16 derniers octets), Web Crypto attend ct||tag
- return ct;
 }
 function open(){
  document.getElementById('gate').style.display='none';
