@@ -14,7 +14,7 @@ nav button.active{background:#fa5b1e;color:#fff}
 main{padding:10px}
 iframe{width:100%;height:75vh;border:1px solid #ccc;border-radius:10px;background:#fff}
 #gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:12px}
-#gate input{padding:12px;border:1px solid #ccc;border-radius:8px;font-size:1rem;width:240px;text-align:center}
+#gate input{padding:12px;border:1px solid #ccc;border-radius:8px;font-size:1rem;width:280px;text-align:center}
 #gate button{padding:12px 24px;border:none;border-radius:8px;background:#fa5b1e;color:#fff;font-size:1rem;cursor:pointer}
 #err{color:#c0392b;min-height:20px}
 </style>
@@ -32,7 +32,7 @@ iframe{width:100%;height:75vh;border:1px solid #ccc;border-radius:10px;backgroun
 <main><iframe id="view" title="Canvas"></iframe></main>
 </div>
 <script>
-const DATA={"salt":"a1b2c3d4e5f60718293a4b5c6d7e8f90","iter":150000,"pages":{"test-canvas-drive":{"name":"Test Canvas Drive","iv":"C+LXviYzEF1pgvGB","ct":"A3Yftc2kmBgXkNtL+Ca+rByYvVBgAQOYuMXPKwXkBrJ5i807iTed5NsWcRBpYM/D0XKOeCrm70vkJ1AR45ll2gWxqJIElKy2mntEEe3b6z04AnthFXa0Cfr52U1cQmiWQBerlqRHtFYdY9sqR5WS44r5QdZ9pHZ/X9aPyJXTCYU3s0aHQiZs4DcVSTr41QfX4HDsnJvl+J6Uu/FVqkgwAke85MpX+JfsjED0XpIQ1af4wnm9PVRmEqcQAoetirf9rfQitbvWMLGXAGc4plZ+0/hcZInUfmvBdHawgB7XDxp11qx6EjD+68Pb/3oadxgMHaCYL6aWR6HNgdinOSwX3Qg2z4ZYbAX7fae2lzS0XABvhIMf+mKIalr93hEGXlVChL0gohUiPYDB0fbvjmun/ADiyRcCTQELP4V8A9oqXof+j9oce4LeUB1kPivLCNna05aDxizwZvJxTE6DezCNAyEMngg="},"test-canvas-bilan":{"name":"Test Canvas Bilan","iv":"DLioyhhv1MVOwLF2","ct":"xpqoy6+ytl92ZYNXJ10MElePoJcq7FraUlLNNkEySksxZYQO5YVgTzIyKCnEbuueNgHI/1qbfMdZtv6pDeNtVoe8YR1AJ1qN3sdZaIS4WuIimoCScrjAHKkxRBRxASq6ZiUyRwoicb9OfvHQ+vrTSToN00lptVwtqIo7WDBU8cYyW2DECQm8o2ZWoZGnuENn84lxn2aSMpv+P1/bV0XDYry5wk/XqG+0FcyAJDKr6E2ejIUfa7Ihcz/xbdR2vq63gX128qiw+mTLkJ8pEDlwf1kWoiCBPI29h+xTYUx63vpW774vBr+jSwb2QA970A8B7i8ytT2ZkDF4j4wwwTir2YBwzn8ONNZXBic5u4bnNn52hmB2"}}};
+const DATA={"salt":"a1b2c3d4e5f60718293a4b5c6d7e8f90","iter":150000,"pages":{"test-canvas-drive":{"name":"Test Canvas Drive","iv":"uAkMvuMMnLQh6KPg","ct":"3+pX6/IKyLFNeKPfVaWDXdf3cI2D2teApBk9zQGoUW9jhmvEStHASkQUAM5ofbsehxEuwoalNMF/pQsu5D9GTooLS7WKILQ4XKJCP7mk2KOUpArETjhEED/WVrq2/bQiUFkDa7C8dGdRzVPSgf+X5KnUZCijHCbSiZSV2hEd2rJYBG7yR1C2GIpqkT230GLCI64cVawnyGkLFhLenOZfwEZKuubLLu62PSeIHQPDY416VCBP2zqqncP6HXunkFPNaVzEr+ydidrd+m1SC0GHuU8g1o6W0MpdfccPRylPhgU81LCgc2HhqH3USvqt0P5enNqWf0h6unLJtUwk5xbow6KPFx0v0GQeTU4GHJBMG0XOvXT0nB24R8Wf5hBucF66IR4owTOLfDlrJ4ZYeA5fgW7z2OkGCoFABDADMg/vS+NO1wQgP0iIcL4ulun6aBvE4Hc+Wvtjo9Wa4yEFoGU6xjjNlTc="},"test-canvas-bilan":{"name":"Test Canvas Bilan","iv":"EMgFIGy/UPg0dZ7/","ct":"7pYS33Xp/VKWn8ITJqjtrJbGRByxzifdF9+GWVtLQ/hNyciupPPxXlkjXKFdUz5bqYI9isDQu+HUQH2g5eH0wakk47hoXaqgrCt3HpV3LSaFUeNvjRVLN2rN1x7Jwaciiu2FSRfTa93KNcGKK+oZbBK7GXJmzvts7xEATBFYeptQgHbM1UdIxT5YQUgV+1bXJxfxtoKNyNlSNEPkiT53Z0rSJ/C2ZfqZFu14GD3QzWfOFhd379iQmUyIFhYbMkm7gq42cM2j5f48WrR8kzkPfnwIOY+dbnE0NFFkazHro8R0fNfAK0mvkdkUiO/5grjGaSek5lftWsvQFIn+yvdWAcRsMCMrv5QJ7XDSYkxmbJITvmfW"}}};
 let DECRYPTED={};
 function b64(s){const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0));}
 function hex(s){const a=new Uint8Array(s.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(s.substr(i*2,2),16);return a;}
