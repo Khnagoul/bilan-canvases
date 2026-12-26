@@ -23,7 +23,7 @@ iframe{width:100%;height:75vh;border:1px solid #ccc;border-radius:10px;backgroun
 <div id="gate">
  <h2>Accès protégé</h2>
  <input id="pw" type="password" placeholder="Mot de passe" autocomplete="off">
- <button onclick="check()">Entrer</button>
+ <button id="go">Entrer</button>
  <div id="err"></div>
 </div>
 <div id="app" style="display:none">
@@ -32,28 +32,53 @@ iframe{width:100%;height:75vh;border:1px solid #ccc;border-radius:10px;backgroun
 <main><iframe id="view" title="Canvas"></iframe></main>
 </div>
 <script>
-const HASH='187fca2567ba0edd7c79f2b758863499f7d3f3d94b38ae121f0e799a2c9f96fe';
-async function digest(s){
- const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
- return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const DATA={"salt":"a1b2c3d4e5f60718293a4b5c6d7e8f90","iter":150000,"pages":{"test-canvas-drive":{"name":"Test Canvas Drive","iv":"C+LXviYzEF1pgvGB","ct":"A3Yftc2kmBgXkNtL+Ca+rByYvVBgAQOYuMXPKwXkBrJ5i807iTed5NsWcRBpYM/D0XKOeCrm70vkJ1AR45ll2gWxqJIElKy2mntEEe3b6z04AnthFXa0Cfr52U1cQmiWQBerlqRHtFYdY9sqR5WS44r5QdZ9pHZ/X9aPyJXTCYU3s0aHQiZs4DcVSTr41QfX4HDsnJvl+J6Uu/FVqkgwAke85MpX+JfsjED0XpIQ1af4wnm9PVRmEqcQAoetirf9rfQitbvWMLGXAGc4plZ+0/hcZInUfmvBdHawgB7XDxp11qx6EjD+68Pb/3oadxgMHaCYL6aWR6HNgdinOSwX3Qg2z4ZYbAX7fae2lzS0XABvhIMf+mKIalr93hEGXlVChL0gohUiPYDB0fbvjmun/ADiyRcCTQELP4V8A9oqXof+j9oce4LeUB1kPivLCNna05aDxizwZvJxTE6DezCNAyEMngg="},"test-canvas-bilan":{"name":"Test Canvas Bilan","iv":"DLioyhhv1MVOwLF2","ct":"xpqoy6+ytl92ZYNXJ10MElePoJcq7FraUlLNNkEySksxZYQO5YVgTzIyKCnEbuueNgHI/1qbfMdZtv6pDeNtVoe8YR1AJ1qN3sdZaIS4WuIimoCScrjAHKkxRBRxASq6ZiUyRwoicb9OfvHQ+vrTSToN00lptVwtqIo7WDBU8cYyW2DECQm8o2ZWoZGnuENn84lxn2aSMpv+P1/bV0XDYry5wk/XqG+0FcyAJDKr6E2ejIUfa7Ihcz/xbdR2vq63gX128qiw+mTLkJ8pEDlwf1kWoiCBPI29h+xTYUx63vpW774vBr+jSwb2QA970A8B7i8ytT2ZkDF4j4wwwTir2YBwzn8ONNZXBic5u4bnNn52hmB2"}}};
+let DECRYPTED={};
+function b64(s){const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0));}
+async function deriveKey(pw){
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(''),iterations:DATA.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
 }
-async function check(){
- const h=await digest(document.getElementById('pw').value);
- if(h===HASH){localStorage.setItem('bilan_ok','1');open();}
- else{document.getElementById('err').textContent='Mot de passe incorrect';}
+async function unlock(){
+ const err=document.getElementById('err');err.textContent='';
+ const pw=document.getElementById('pw').value;
+ const key=await deriveKey(pw);
+ const dec={};
+ try{
+  for(const[slug,p] of Object.entries(DATA.pages)){
+   const buf=Buffer0(p.ct);
+   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(p.iv)},key,buf);
+   dec[slug]=new TextDecoder().decode(plain);
+  }
+ }catch(e){err.textContent='Mot de passe incorrect';return;}
+ DECRYPTED=dec;
+ sessionStorage.setItem('bilan_pw',pw);
+ open();
+}
+function Buffer0(ctB64){
+ const ct=b64(ctB64);
+ // ct inclut le tag GCM (16 derniers octets), Web Crypto attend ct||tag
+ return ct;
 }
 function open(){
  document.getElementById('gate').style.display='none';
  document.getElementById('app').style.display='block';
+ const tabs=document.getElementById('tabs'), view=document.getElementById('view');
+ tabs.innerHTML='';
+ let first=true;
+ for(const[slug,p] of Object.entries(DATA.pages)){
+  const b=document.createElement('button');b.textContent=p.name;
+  b.onclick=()=>{view.srcdoc=DECRYPTED[slug];[...tabs.children].forEach(x=>x.classList.remove('active'));b.classList.add('active');};
+  tabs.appendChild(b);
+  if(first){b.classList.add('active');view.srcdoc=DECRYPTED[slug];first=false;}
+ }
 }
-if(localStorage.getItem('bilan_ok')==='1')open();
-const canvases=[{"name":"Test Canvas Drive","url":"canvases/test-canvas-drive.html"},{"name":"Test Canvas Bilan","url":"canvases/test-canvas-bilan.html"}];
-const tabs=document.getElementById('tabs'), view=document.getElementById('view');
-canvases.forEach((c,i)=>{
- const b=document.createElement('button'); b.textContent=c.name;
- b.onclick=()=>{view.src=c.url;[...tabs.children].forEach(x=>x.classList.remove('active'));b.classList.add('active');};
- tabs.appendChild(b); if(i===0){b.classList.add('active');view.src=c.url;}
-});
+document.getElementById('go').onclick=unlock;
+document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')unlock();});
+if(sessionStorage.getItem('bilan_pw')){
+ document.getElementById('pw').value=sessionStorage.getItem('bilan_pw');
+ unlock();
+}
 </script>
 </body>
 </html>
