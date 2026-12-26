@@ -12,7 +12,7 @@ nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px 20px;background:#fff;border
 nav button{border:none;background:#eee;border-radius:8px;padding:10px 14px;font-size:1rem;cursor:pointer}
 nav button.active{background:#fa5b1e;color:#fff}
 main{padding:20px}
-iframe{width:100%;height:70vh;border:1px solid #ddd;border-radius:10px;background:#fff}
+.card{background:#fff;border:1px solid #ddd;border-radius:10px;padding:20px;max-width:600px}
 #gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:12px}
 #gate input{padding:12px;border:1px solid #ccc;border-radius:8px;font-size:1rem;width:240px;text-align:center}
 #gate button{padding:12px 24px;border:none;border-radius:8px;background:#fa5b1e;color:#fff;font-size:1rem;cursor:pointer}
@@ -29,7 +29,7 @@ iframe{width:100%;height:70vh;border:1px solid #ddd;border-radius:10px;backgroun
 <div id="app" style="display:none">
 <header><h1>Bilan des canvases</h1></header>
 <nav id="tabs"></nav>
-<main><iframe id="view" title="Canvas"></iframe></main>
+<main><div class="card"><p>Touchez un canvas ci-dessus pour l'ouvrir dans votre Drive (nouvel onglet).</p></div></main>
 </div>
 <script>
 const HASH='187fca2567ba0edd7c79f2b758863499f7d3f3d94b38ae121f0e799a2c9f96fe';
@@ -48,11 +48,11 @@ function open(){
 }
 if(localStorage.getItem('bilan_ok')==='1')open();
 const canvases=[{"name":"Test Canvas Drive","url":"https://drive.google.com/file/d/1qSmDL8NHOMiivlsQk_EuhUxr-dx03WL8/view"},{"name":"Test Canvas Bilan","url":"https://drive.google.com/file/d/1Z71avD1aAcQaRWROjbWdsSpe5mly83g2/view"}];
-const tabs=document.getElementById('tabs'), view=document.getElementById('view');
-canvases.forEach((c,i)=>{
+const tabs=document.getElementById('tabs');
+canvases.forEach((c)=>{
  const b=document.createElement('button'); b.textContent=c.name;
- b.onclick=()=>{view.src=c.url;[...tabs.children].forEach(x=>x.classList.remove('active'));b.classList.add('active');};
- tabs.appendChild(b); if(i===0){b.classList.add('active');view.src=c.url;}
+ b.onclick=()=>{window.open(c.url,'_blank');[...tabs.children].forEach(x=>x.classList.remove('active'));b.classList.add('active');};
+ tabs.appendChild(b);
 });
 </script>
 </body>
