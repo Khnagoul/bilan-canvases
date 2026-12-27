@@ -432,6 +432,21 @@ function lcmRenderBlocks(blocks){
   return html;
 }
 
+function lcmSplitFrontmatter(raw){
+  var s = String(raw || '').replace(/\r\n?/g, '\n');
+  if (!/^---[ \t]*\n/.test(s)){ return { type: '', body: s }; }
+  var lines = s.split('\n');
+  var i = 1;
+  while (i < lines.length && lines[i].trim() !== '---'){ i++; }
+  var body = lines.slice(Math.min(i + 1, lines.length)).join('\n');
+  var type = '';
+  for (var j = 1; j < i; j++){
+    var m = lines[j].match(/^type:\s*"?([^"\n]*)"?\s*$/);
+    if (m){ type = m[1].trim(); break; }
+  }
+  return { type: type, body: body };
+}
+
 if (typeof module !== 'undefined' && module.exports){
   module.exports = {
     escapeHtml: lcmEscapeHtml,
@@ -443,6 +458,7 @@ if (typeof module !== 'undefined' && module.exports){
     isShortDatum: lcmIsShortDatum,
     splitRow: lcmSplitRow,
     isSepRow: lcmIsSepRow,
+    splitFrontmatter: lcmSplitFrontmatter,
     decryptB64: (typeof lcmDecryptB64 !== 'undefined' ? lcmDecryptB64 : undefined),
     deriveKey: (typeof deriveKey !== 'undefined' ? deriveKey : undefined)
   };
@@ -579,9 +595,18 @@ if (typeof document !== 'undefined' && document.getElementById){ (function(){
     }
     if (currentSlug !== p.slug){ return; }
     var raw = DECRYPTED[p.slug];
-    if (/^\s*(<!DOCTYPE|<html[\s>])/i.test(raw)){
+    var parts = lcmSplitFrontmatter(raw);
+    var body = parts.body;
+    var isHtml = parts.type === 'text/html' || /^\s*(<!DOCTYPE|<html[\s>])/i.test(body);
+    if (isHtml && body.trim() !== ''){
+      // canvas HTML (fiche) : rendu dans une iframe, frontmatter retiré
       main.innerHTML = '<iframe class="cvframe" title="Canvas"></iframe>';
-      main.firstChild.srcdoc = raw;
+      main.firstChild.srcdoc = body;
+    } else if (body.trim() === '' && parts.type !== ''){
+      // canvas sans contenu texte publié (classeur, présentation…)
+      main.innerHTML = '<div class="content"><p class="img-missing">'
+        + 'Canvas de type « ' + lcmEscapeHtml(parts.type)
+        + ' » : son contenu n\u2019est pas un texte, il n\u2019est pas publié sur le site.</p></div>';
     } else {
       main.innerHTML = '<div class="content">' + lcmRenderBlocks(lcmParseBlocks(raw)) + '</div>';
       resolveImages(main);
