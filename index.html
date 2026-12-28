@@ -47,6 +47,9 @@
     border-radius:10px;white-space:nowrap;background:var(--surface2);
     border:1px solid transparent;color:var(--text);font-size:.9rem}
   .tab.active{border-color:var(--accent);background:#2c3150}
+  .tabtitle{display:flex;align-items:center;min-height:44px;min-width:0;flex:1;
+    padding:0 4px;color:var(--muted);font-size:.9rem;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
 
   /* zone de lecture */
   main{padding:20px 18px calc(70px + env(safe-area-inset-bottom))}
@@ -621,43 +624,31 @@ if (typeof document !== 'undefined' && document.getElementById){ (function(){
     open();
   }
 
-  var TABS = [];
+  var menuTab = null;
+  var titleEl = null;
 
-  function setActive(btn){
-    for (var j = 0; j < tabsEl.children.length; j++){
-      tabsEl.children[j].classList.remove('active');
+  function setHeader(name){
+    if (titleEl){
+      titleEl.textContent = name || '';
+      titleEl.classList.toggle('on', !!name);
     }
-    if (btn){ btn.classList.add('active'); }
   }
 
   function open(){
     gate.style.display = 'none';
     app.hidden = false;
     tabsEl.innerHTML = '';
-    TABS = [];
-    var menuTab = document.createElement('button');
+    menuTab = document.createElement('button');
     menuTab.type = 'button';
     menuTab.className = 'tab active';
     menuTab.textContent = '☰ Menu';
     menuTab.addEventListener('click', function(){
       showMenu();
-      setActive(menuTab);
     });
     tabsEl.appendChild(menuTab);
-    for (var i = 0; i < PAGES.length; i++){
-      (function(p, idx){
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'tab';
-        b.textContent = p.name;
-        b.addEventListener('click', function(){
-          show(p);
-          setActive(b);
-        });
-        tabsEl.appendChild(b);
-        TABS[idx] = b;
-      })(PAGES[i], i);
-    }
+    titleEl = document.createElement('span');
+    titleEl.className = 'tabtitle';
+    tabsEl.appendChild(titleEl);
     showMenu();
   }
 
@@ -714,6 +705,7 @@ if (typeof document !== 'undefined' && document.getElementById){ (function(){
 
   function showMenu(){
     currentSlug = null;
+    setHeader('');
     var st = catState();
     var groups = lcmGroupPages(PAGES, st.map, st.extra);
     var h = '<div class="content menuview">';
@@ -764,6 +756,7 @@ if (typeof document !== 'undefined' && document.getElementById){ (function(){
 
   async function show(p){
     currentSlug = p.slug;
+    setHeader(p.name);
     if (!DECRYPTED[p.slug]){
       try { DECRYPTED[p.slug] = await fetchDec(p.file, KEY); }
       catch(e){
@@ -823,7 +816,6 @@ if (typeof document !== 'undefined' && document.getElementById){ (function(){
         for (var oi = 0; oi < PAGES.length; oi++){
           if (PAGES[oi].slug === slug){
             show(PAGES[oi]);
-            setActive(TABS[oi] || null);
             break;
           }
         }
