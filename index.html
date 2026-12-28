@@ -123,8 +123,23 @@
 
   /* menu des canvases */
   .menuview h2.mgroup{margin:1.5em 0 .6em;font-size:.82rem;color:var(--muted);
-    text-transform:uppercase;letter-spacing:.6px}
-  .menuview h2.mgroup:first-child{margin-top:0}
+    text-transform:uppercase;letter-spacing:.6px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .maddbtn{display:block;width:100%;min-height:48px;margin:0 0 6px;padding:0 14px;
+    border-radius:var(--radius);border:1px dashed var(--border);background:transparent;
+    color:var(--muted);font-size:.9rem}
+  .mdel{min-width:34px;min-height:34px;border-radius:8px;border:1px solid var(--border);
+    background:var(--surface);color:var(--muted);font-size:1rem;flex-shrink:0}
+  .mrow{display:flex;gap:8px;margin:0 0 8px;align-items:stretch}
+  .mrow .mentry{margin:0;flex:1;min-width:0}
+  .catbtn{min-width:50px;min-height:52px;border-radius:var(--radius);
+    background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:1.05rem}
+  .catpanel{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 10px;padding:12px;
+    border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2)}
+  .catpanel .catsel,.catpanel .catnew{flex:1;min-width:140px;padding:10px 12px;border-radius:10px;
+    border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:.9rem}
+  .catpanel .pbtn{padding:10px 14px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface);color:var(--text);font-size:.85rem}
   .mentry{
     display:flex;align-items:center;justify-content:space-between;gap:12px;
     width:100%;min-height:52px;padding:12px 14px;margin:0 0 8px;
@@ -462,19 +477,33 @@ function lcmSplitFrontmatter(raw){
   return { type: type, body: body };
 }
 
-function lcmGroupPages(pages){
+function lcmGroupPages(pages, catMap, extraCats){
   var groups = [];
   var index = {};
+  function ensure(name){
+    if (!index[name]){
+      index[name] = { projet: name, items: [] };
+      groups.push(index[name]);
+    }
+  }
   var n = pages ? pages.length : 0;
   for (var i = 0; i < n; i++){
     var p = pages[i] || {};
-    var proj = String(p.projet === undefined || p.projet === null ? '' : p.projet).trim();
-    if (proj === ''){ proj = 'Autres'; }
-    if (!index[proj]){
-      index[proj] = { projet: proj, items: [] };
-      groups.push(index[proj]);
+    var proj = '';
+    if (catMap && p.slug && catMap[p.slug] !== undefined && catMap[p.slug] !== null){
+      proj = String(catMap[p.slug]).trim();
     }
+    if (proj === ''){
+      proj = String(p.projet === undefined || p.projet === null ? '' : p.projet).trim();
+    }
+    if (proj === ''){ proj = 'Autres'; }
+    ensure(proj);
     index[proj].items.push(p);
+  }
+  var extras = extraCats || [];
+  for (var e = 0; e < extras.length; e++){
+    var name = String(extras[e] === undefined || extras[e] === null ? '' : extras[e]).trim();
+    if (name !== ''){ ensure(name); }
   }
   return groups;
 }
@@ -637,23 +666,100 @@ if (typeof document !== 'undefined' && document.getElementById){ (function(){
     return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(d || '');
   }
 
+  function catState(){
+    var st = { map: {}, extra: [] };
+    try { st.map = JSON.parse(localStorage.getItem('bilan-cat-map')) || {}; } catch(e){}
+    try {
+      st.extra = JSON.parse(localStorage.getItem('bilan-cat-extra')) || [];
+      if (Object.prototype.toString.call(st.extra) !== '[object Array]'){ st.extra = []; }
+    } catch(e){}
+    return st;
+  }
+
+  function saveCatState(st){
+    try {
+      localStorage.setItem('bilan-cat-map', JSON.stringify(st.map));
+      localStorage.setItem('bilan-cat-extra', JSON.stringify(st.extra));
+      return true;
+    } catch(e){
+      toast('Impossible de sauvegarder la catégorie (stockage plein ?)');
+      return false;
+    }
+  }
+
+  function catOf(st, p){
+    var c = '';
+    if (p && p.slug && st.map[p.slug] !== undefined && st.map[p.slug] !== null){
+      c = String(st.map[p.slug]).trim();
+    }
+    if (c === '' && p){
+      c = String(p.projet === undefined || p.projet === null ? '' : p.projet).trim();
+    }
+    return c === '' ? 'Autres' : c;
+  }
+
+  function knownCats(st){
+    var seen = {};
+    var list = [];
+    for (var i = 0; i < PAGES.length; i++){
+      var c = catOf(st, PAGES[i]);
+      if (!seen[c]){ seen[c] = 1; list.push(c); }
+    }
+    for (var e = 0; e < st.extra.length; e++){
+      var c2 = String(st.extra[e] === undefined || st.extra[e] === null ? '' : st.extra[e]).trim();
+      if (c2 !== '' && !seen[c2]){ seen[c2] = 1; list.push(c2); }
+    }
+    return list;
+  }
+
   function showMenu(){
     currentSlug = null;
-    var groups = lcmGroupPages(PAGES);
+    var st = catState();
+    var groups = lcmGroupPages(PAGES, st.map, st.extra);
     var h = '<div class="content menuview">';
+    h += '<button type="button" class="maddbtn" data-lcm="newcat">＋ Ajouter une catégorie</button>';
     for (var g = 0; g < groups.length; g++){
-      h += '<h2 class="mgroup">' + lcmEscapeHtml(groups[g].projet) + '</h2>';
+      var gname = groups[g].projet;
+      var isExtra = st.extra.indexOf(gname) !== -1;
+      h += '<h2 class="mgroup"><span>' + lcmEscapeHtml(gname) + '</span>';
+      if (isExtra){
+        h += '<button type="button" class="mdel" data-lcm="delcat" data-cat="'
+          + lcmEscapeHtml(gname) + '" aria-label="Supprimer la catégorie">×</button>';
+      }
+      h += '</h2>';
       for (var k = 0; k < groups[g].items.length; k++){
         var p = groups[g].items[k];
-        h += '<button type="button" class="mentry" data-lcm="open" data-slug="'
+        h += '<div class="mrow">'
+          + '<button type="button" class="mentry" data-lcm="open" data-slug="'
           + lcmEscapeHtml(p.slug) + '">'
           + '<span class="mname">' + lcmEscapeHtml(p.name) + '</span>'
-          + '<span class="mdate">' + lcmEscapeHtml(lcmFormatDate(p.date)) + '</span></button>';
+          + '<span class="mdate">' + lcmEscapeHtml(lcmFormatDate(p.date)) + '</span></button>'
+          + '<button type="button" class="catbtn" data-lcm="cat" data-slug="'
+          + lcmEscapeHtml(p.slug) + '" aria-label="Changer de catégorie">⇄</button>'
+          + '</div>';
       }
     }
     h += '</div>';
     main.innerHTML = h;
     window.scrollTo(0, 0);
+  }
+
+  function catPanelHtml(slug, current, cats, inputOnly){
+    var h = '<div class="catpanel" data-slug="' + lcmEscapeHtml(slug) + '">';
+    if (!inputOnly){
+      h += '<select class="catsel" aria-label="Catégorie">';
+      for (var i = 0; i < cats.length; i++){
+        h += '<option value="' + lcmEscapeHtml(cats[i]) + '"'
+          + (cats[i] === current ? ' selected' : '') + '>'
+          + lcmEscapeHtml(cats[i]) + '</option>';
+      }
+      h += '</select>';
+    }
+    h += '<input type="text" class="catnew" placeholder="'
+      + (inputOnly ? 'Nom de la nouvelle catégorie' : 'ou nouvelle catégorie…') + '">'
+      + '<button type="button" class="pbtn" data-lcm="catok">Valider</button>'
+      + '<button type="button" class="pbtn" data-lcm="catcancel">Annuler</button></div>';
+    return h;
   }
 
   async function show(p){
@@ -720,6 +826,71 @@ if (typeof document !== 'undefined' && document.getElementById){ (function(){
             setActive(TABS[oi] || null);
             break;
           }
+        }
+        return;
+      }
+      if (act === 'newcat'){
+        var openPanel = main.querySelector('.catpanel');
+        if (openPanel){ openPanel.parentNode.removeChild(openPanel); }
+        btn.insertAdjacentHTML('afterend', catPanelHtml('', '', [], true));
+        var ni = btn.parentNode.querySelector('.catnew');
+        if (ni){ ni.focus(); }
+        return;
+      }
+      if (act === 'cat'){
+        var row = btn.closest('.mrow');
+        if (!row){ return; }
+        var cSlug = btn.getAttribute('data-slug') || '';
+        var cPg = null;
+        for (var ci = 0; ci < PAGES.length; ci++){
+          if (PAGES[ci].slug === cSlug){ cPg = PAGES[ci]; break; }
+        }
+        var cSt = catState();
+        row.insertAdjacentHTML('afterend',
+          catPanelHtml(cSlug, cPg ? catOf(cSt, cPg) : '', knownCats(cSt), false));
+        return;
+      }
+      if (act === 'catok'){
+        var panel = btn.closest('.catpanel');
+        if (!panel){ return; }
+        var pSlug = panel.getAttribute('data-slug') || '';
+        var pIn = panel.querySelector('.catnew');
+        var pSel = panel.querySelector('.catsel');
+        var pVal = pIn ? pIn.value.trim() : '';
+        if (pVal === '' && pSel){ pVal = pSel.value; }
+        if (pVal === ''){
+          toast('Indique un nom de catégorie');
+          return;
+        }
+        var pSt = catState();
+        var pKnown = knownCats(pSt);
+        if (pSlug === ''){
+          if (pKnown.indexOf(pVal) === -1){ pSt.extra.push(pVal); }
+        } else {
+          pSt.map[pSlug] = pVal;
+          if (pSt.extra.indexOf(pVal) === -1 && pKnown.indexOf(pVal) === -1){
+            pSt.extra.push(pVal);
+          }
+        }
+        if (saveCatState(pSt)){ showMenu(); toast('Catégorie : ' + pVal); }
+        return;
+      }
+      if (act === 'catcancel'){
+        var pc = btn.closest('.catpanel');
+        if (pc){ pc.parentNode.removeChild(pc); }
+        return;
+      }
+      if (act === 'delcat'){
+        var dCat = btn.getAttribute('data-cat') || '';
+        var dSt = catState();
+        var dPos = dSt.extra.indexOf(dCat);
+        if (dPos !== -1){
+          dSt.extra.splice(dPos, 1);
+          for (var ds in dSt.map){
+            if (Object.prototype.hasOwnProperty.call(dSt.map, ds)
+                && String(dSt.map[ds]) === dCat){ delete dSt.map[ds]; }
+          }
+          if (saveCatState(dSt)){ showMenu(); toast('Catégorie supprimée'); }
         }
         return;
       }
